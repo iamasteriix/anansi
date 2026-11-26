@@ -18,6 +18,7 @@ import type { ButtonVariant } from './button';
 import type { TextFieldVariant } from './text-field';
 import type { ToolbarVariant } from './toolbar';
 import type { ViewVariant } from './view';
+import type { TextVariant } from './text';
 
 declare module './@core' {
   interface VariantNamespaces {
@@ -27,6 +28,8 @@ declare module './@core' {
       toolbar: ToolbarVariant;
       textfield: TextFieldVariant;
       scrollView: ViewVariant;
+      text: TextVariant;
     },
 }};
 
+export type { ButtonProps } from './button';

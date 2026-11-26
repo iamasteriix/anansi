@@ -1,8 +1,11 @@
 .page-view {
+  width: 100vw;
+  min-width: 240px;
+  height: 100vh;
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-width: 240px;
+  position: absolute;
 }
 
 .page-view--safe-top    { padding-block-start:  env(safe-area-inset-top, 0px); }

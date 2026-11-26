@@ -16,7 +16,7 @@ type TextRole =
   | 'mouseprint'
   | 'micro';
   
-type TextChild = string | number | boolean | null | undefined | ReactElement<TextProps>;
+type TextChild = string | number | bigint | boolean | null | undefined | ReactElement<TextProps>;
 
 export type TextVariant = {
   role?: TextRole;

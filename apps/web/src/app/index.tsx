@@ -1,4 +1,4 @@
-import { AppView, Drawer } from '@/ui';
+import { AppView, Drawer } from '@/_ui';
 import { Home } from '@/layouts';
 import { useState } from 'react';
 import { DrawerContent } from '@/components';

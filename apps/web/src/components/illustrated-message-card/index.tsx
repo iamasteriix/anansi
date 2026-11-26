@@ -1,29 +1,44 @@
-import { Button, Image, Text, View } from '@/ui';
-import { ThemeSheet } from '@/ui/@core';
-import images from '@/assets/images';
+import type { ButtonProps, } from '@/_ui';
+import { ThemeSheet } from '@/_ui/@core';
+import { Button, Image, Text, View } from '@/_ui';
 
 
-export const IllustratedMessageCard = () => {
+type Message =
+  | { title: string; description?: string; }
+  | { title?: string; description: string; };
 
+type Props = Message & {
+  imgUrl?: string;
+  imgAlt?: string;
+  actions?: ButtonProps | ButtonProps[];
+};
+
+
+export const IllustratedMessageCard = ({ imgUrl, imgAlt, title, description, actions, }: Props) => {
   return (
     <View
       theme={ themes.container }
       style={{ maxWidth: '36rem', }}
     >
-      <Image
-        src={ images.cabinet }
-        alt='search illustration'
-        theme={ themes.illustration }
-      />
+      { !!(imgUrl && imgAlt) &&
+        <Image
+          src={ imgUrl }
+          alt={ imgAlt }
+          theme={ themes.illustration }
+        />
+      }
       <View theme={ themes.body }>
-        <Text variant={{ role: 'heading', }}>Search across your library</Text>
-        <Text variant={{ role: 'caption', }}>Bring your sources together and start finding the answers you need</Text>
+        <Text variant={{ role: 'heading', }}>{ title }</Text>
+        <Text variant={{ role: 'caption', }}>{ description }</Text>
       </View>
-      <View theme={ themes.footer }>
-        <Button variant={ variants.button.add }>
-          <Text>Add files</Text>
-        </Button>
-      </View>
+      { actions !== undefined &&
+        <View theme={ themes.footer }>
+          { Array.isArray(actions)
+            ? actions.map(action => <Button { ...action }/>)
+            : <Button { ...actions }/>
+          }
+        </View>
+      }
     </View>
   );
 }
@@ -57,17 +72,6 @@ const themes = ThemeSheet.create({
       compact: 'fluid-5',
       small: 'fluid-2',
       regular: 'fluid-1',
-    },
-  },
-});
-
-
-const variants = ThemeSheet.variants.lucidMoonsong({
-  button: {
-    add: {
-      fill: 'tonal',
-      fit: 'fluid-6',
-      radius: '2xl',
     },
   },
 });

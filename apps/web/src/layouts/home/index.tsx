@@ -1,6 +1,7 @@
-import { Button, Image, PageView, TextField, View, } from '@/ui';
-import { Ellipsis, Menu, Plus, Search } from '@/ui/@icons';
-import { ThemeSheet } from '@/ui/@core';
+import { useState } from 'react';
+import { Button, PageView, Text, TextField, View, } from '@/_ui';
+import { Ellipsis, Menu, Plus, Search } from '@/_ui/@icons';
+import { ThemeSheet } from '@/_ui/@core';
 import { IllustratedMessageCard } from '@/components';
 import images from '@/assets/images';
 
@@ -11,6 +12,9 @@ type PageProps = {
 
 
 export const Home = ({ openDrawer }: PageProps) => {
+
+  const [query, setQuery] = useState('');
+
   return (
     <PageView theme={ theme.container }>
 
@@ -26,11 +30,6 @@ export const Home = ({ openDrawer }: PageProps) => {
             <Button.Icon icon={ Menu }/>
           </Button>
         </PageView.Toolbar.Slot>
-        <Image
-          src={ images.tuesday_logo }
-          theme={ theme.logo }
-          alt='Tuesday logo'
-        />
         <PageView.Toolbar.Slot alignment='end'>
           <Button variant={ variants.button.header }>
             <Button.Icon icon={ Ellipsis }/>
@@ -39,7 +38,16 @@ export const Home = ({ openDrawer }: PageProps) => {
       </PageView.Toolbar>
 
       <View theme={ theme.content }>
-        <IllustratedMessageCard/>
+        <IllustratedMessageCard
+          imgUrl={ images.cabinet }
+          imgAlt='cabinet'
+          title='Search across your library'
+          description='Bring your sources together and start finding the answers you need'
+          actions={{
+            variant: variants.button.files,
+            children: <Text>Add files</Text>
+          }}
+        />
       </View>
 
       <PageView.Toolbar
@@ -55,6 +63,8 @@ export const Home = ({ openDrawer }: PageProps) => {
             <TextField.Button.Icon icon={ Plus }/>
           </TextField.Button>
           <TextField.Input
+            value={ query }
+            onChangeText={ value => setQuery(value) }
             placeholder='Search'
           />
           <TextField.Icon
@@ -80,15 +90,11 @@ const theme = ThemeSheet.create({
     flex: 'auto',
     alignItems: 'center',
   },
-  logo: {
-    width: 'relative-6',
-    height: 'relative-6',
-  },
   docker: {
     marginHorizontal: 'auto',
     marginBottom: {
-      compact: 'relative-1',
-      regular: 'relative-3',
+      compact: 'relative-2',
+      regular: 'relative-6',
     },
     paddingHorizontal: 'relative-1',
     width: {
@@ -110,6 +116,11 @@ const variants = ThemeSheet.variants.lucidMoonsong({
       fill: 'ghost',
       radius: '2xl',
       size: 'sm',
+    },
+    files: {
+      fill: 'tonal',
+      fit: 'fluid-6',
+      radius: '2xl',
     },
   },
   textfield: {
