@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, PageView, Text, TextField, View, } from '@/_ui';
-import { Ellipsis, Menu, Plus, Search } from '@/_ui/@icons';
+import { Ellipsis, Folder, Menu, Plus, Search } from '@/_ui/@icons';
 import { ThemeSheet } from '@/_ui/@core';
 import { IllustratedMessageCard } from '@/components';
 import images from '@/assets/images';
@@ -25,15 +25,25 @@ export const Home = ({ openDrawer }: PageProps) => {
         <PageView.Toolbar.Slot alignment='start'>
           <Button
             onPress={ openDrawer }
-            variant={ variants.button.header }
+            variant={ variants.button.menu }
           >
             <Button.Icon icon={ Menu }/>
           </Button>
         </PageView.Toolbar.Slot>
         <PageView.Toolbar.Slot alignment='end'>
-          <Button variant={ variants.button.header }>
-            <Button.Icon icon={ Ellipsis }/>
-          </Button>
+          <View
+            variant={ variants.view.settings }
+            theme={ theme.settings }
+          >
+            <Button.Group variant={ variants.buttonGroup.header }>
+              <Button variant={ variants.button.settings }>
+                <Button.Icon icon={ Folder }/>
+              </Button>
+              <Button variant={ variants.button.settings }>
+                <Button.Icon icon={ Ellipsis }/>
+              </Button>
+            </Button.Group>
+          </View>
         </PageView.Toolbar.Slot>
       </PageView.Toolbar>
 
@@ -86,6 +96,11 @@ const theme = ThemeSheet.create({
     paddingVertical: 'relative-2',
     gap: 'relative-2',
   },
+  settings: {
+    paddingHorizontal: 'fixed-16',
+    paddingVertical: 'fixed-2',
+    borderRadius: '2xl',
+  },
   content: {
     flex: 'auto',
     alignItems: 'center',
@@ -108,10 +123,11 @@ const theme = ThemeSheet.create({
 
 const variants = ThemeSheet.variants.lucidMoonsong({
   button: {
-    header: {
+    menu: {
       radius: '2xl',
       glass: { interactive: true, },
     },
+    settings: { fill: 'ghost', },
     upload: {
       fill: 'ghost',
       radius: '2xl',
@@ -121,6 +137,17 @@ const variants = ThemeSheet.variants.lucidMoonsong({
       fill: 'tonal',
       fit: 'fluid-6',
       radius: '2xl',
+    },
+  },
+  buttonGroup: {
+    header: {
+      spacing: 'sm',
+      orientation: 'horizontal',
+    },
+  },
+  view: {
+    settings: {
+      glass: { interactive: false, },
     },
   },
   textfield: {

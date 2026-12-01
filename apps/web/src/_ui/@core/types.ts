@@ -278,6 +278,8 @@ export type ElementProps = {
   testID?: string;
   onLayout?: (event: NativeEvent<LayoutEvent>) => void;
 };
+
+type TextElementChild = string | number | bigint | boolean | null | undefined | ReactElement<TextElementProps>;
 // ======================================================================================
 
 
@@ -289,6 +291,11 @@ export type ViewElementProps = ElementProps & {
 export type PressElementState = {
   pressed?: boolean;
   disabled?: boolean;
+};
+
+export type TextElementProps = Omit<ElementProps, 'children'> & {
+  children: TextElementChild | TextElementChild[];
+  ref?: Ref<HTMLParagraphElement>;
 };
 
 export type PressElementProps = Omit<ElementProps, 'children'> & {

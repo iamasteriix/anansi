@@ -38,7 +38,7 @@ export type ButtonProps = PressElementProps & {
   variant?: ButtonVariant;
 };
 
-type ButtonGroupVariant = GroupVariant & {
+export type ButtonGroupVariant = GroupVariant & {
   spacing?: 'none' | 'sm' | 'lg';
   stretch?: boolean;
   disabled?: boolean;

@@ -2,7 +2,6 @@ import type { IconComponent, IconProps, } from './types';
 import { createIcon } from './create-icon';
 
 
-
 const Solid = createIcon({
   paths: [{
     d: 'M21.788 21.788a.723.723 0 0 0 0-1.022L18.122 17.1a9.157 9.157 0 1 0-1.022 1.022l3.666 3.666a.723.723 0 0 0 1.022 0',
@@ -12,7 +11,6 @@ const Solid = createIcon({
 });
 
 
-
 const SolidDuo = createIcon({
   paths: [{
     d: 'M20.313 11.157a9.157 9.157 0 1 1-18.313 0 9.157 9.157 0 0 1 18.313 0',
@@ -20,7 +18,6 @@ const SolidDuo = createIcon({
     d: 'm17.1 18.122 3.666 3.667a.723.723 0 0 0 1.023-1.023L18.122 17.1a9 9 0 0 1-1.022 1.022',
   }],
 });
-
 
 
 const Outline = createIcon({
@@ -36,7 +33,6 @@ const Outline = createIcon({
 });
 
 
-
 const OutlineDuo = createIcon({
   paths: [{
     d: 'M11.5 2.75a8.75 8.75 0 1 0 0 17.5 8.75 8.75 0 0 0 0-17.5M1.25 11.5c0-5.66 4.59-10.25 10.25-10.25S21.75 5.84 21.75 11.5 17.16 21.75 11.5 21.75 1.25 17.16 1.25 11.5',
@@ -48,7 +44,6 @@ const OutlineDuo = createIcon({
     clipRule: 'evenodd',
   }],
 });
-
 
 
 export const Search: IconComponent = ({

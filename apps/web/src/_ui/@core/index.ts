@@ -9,6 +9,7 @@ export type {
   TextInputElementProps, LayerElementProps, ViewportCoords, ContentSize,
   HoverElementNavMode, HoverElementProps, HoverListItem, HoverListItemHookOptions,
   ScrollViewElementProps, VirtualizedListProps, VirtualizedListHandle, ViewToken,
+  TextElementProps,
   ListRenderItemInfo,
   A11yProps,
 } from './types';
@@ -23,7 +24,7 @@ export {
   ThemeProvider, SlotScopeProvider, GroupItemProvider, LayerProvider,
   HoverScopeProvider,
   ViewElement, PressElement, TextInputElement, HoverElement, ScrollViewElement,
-  VirtualizedList,
+  VirtualizedList, TextElement,
   useSlots, createSlot, slotProp, createGroup, useGroupItem, useHoverListItem,
   useHoverListNavigation, useLayer, useLayerBehavior,
   resolveGlassStyle, mergeRefs, flattenChildren,

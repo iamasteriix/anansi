@@ -36,6 +36,7 @@ export const resolveViewVariants = (variant: ViewVariant | undefined): string =>
 // Core —————————————————————————————————————————————————————————————————————————————————
 export const View = ({
   children, id,  variant, theme, style, a11y, testID, ref,
+  onLayout,
 }: ViewProps) => {
   return (
     <ViewElement
@@ -46,6 +47,7 @@ export const View = ({
       testID={ testID }
       a11y={ a11y }
       ref={ ref }
+      onLayout={ onLayout }
     >
       { children }
     </ViewElement>

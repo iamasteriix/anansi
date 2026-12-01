@@ -13,7 +13,7 @@ import type {
   Align, Anchor, Rect, HoverListItemHookOptions, HoverListItemHookHandle,
   HoverElementContextValue, HoverListNavHookOptions, HoverScopeProviderProps,
   ScrollViewElementProps, ScrollViewHandle, VirtualizedListProps, ViewToken, ListSlot,
-  LayerBehaviorOptions,
+  LayerBehaviorOptions, TextElementProps,
 } from './types';
 import {
   Children, cloneElement, createContext, createElement, Fragment, isValidElement,
@@ -344,6 +344,7 @@ export const ViewElement = ({
 export const PressElement = ({
   onPress, onPressIn, onPressOut, onLongPress, onPressMove, onHoverIn, onHoverOut,
   children, id, style, theme, a11y, testID, ref, classes,
+  onLayout,
   delayLongPress = 500,
   disabled = false, 
 }: PressElementProps & { classes?: string; }) => {
@@ -353,6 +354,27 @@ export const PressElement = ({
   const timer = useRef<number | undefined>(undefined);  // ReturnType<typeof setTimeout> is number
   const isLongFired = useRef(false);
   const isKeyPress = useRef(false);
+
+  const layoutRef = useRef<HTMLDivElement | null>(null);
+  const elementRef = useMemo(() => mergeRefs(layoutRef, ref), [ref]);
+
+  useEffect(() => {
+    const element = layoutRef.current;
+    if (!element || !onLayout) return;
+    const resizeObserver = new ResizeObserver(entries => entries.forEach(entry => {
+      const { width, height, x, y, } = entry.contentRect;
+      onLayout({
+        nativeEvent: {
+          layout: { width, height, x, y, },
+          target: parseTargetId(entry.target.id),
+        },
+      });
+    }));
+    resizeObserver.observe(element);
+    return () => {
+      resizeObserver.disconnect();
+    }
+  }, [onLayout]);
 
   const clearTimer = useCallback(() => {
     if (timer.current) {
@@ -459,11 +481,67 @@ export const PressElement = ({
       id={ id }
       tabIndex={ disabled ? -1 : 0 }
       data-testid={ testID }
-      ref={ ref }
+      ref={ elementRef }
       { ...accessibility }
     >
       { content }
     </div>
+  );
+}
+// ======================================================================================
+
+
+// TEXT =================================================================================
+// src/ui/text-element.tsx
+const TextContext = createContext(false);
+
+
+export const TextElement = ({
+  children, id, style, theme, a11y, testID, ref,
+  onLayout,
+  classes,
+}: TextElementProps & { classes?: string; }) => {
+  
+  const isNested = useContext(TextContext); // determine whether component has nested children with context
+  const Component = isNested ? 'span' : 'p';
+
+  const layoutRef = useRef<HTMLParagraphElement | null>(null);
+  const elementRef = useMemo(() => mergeRefs(layoutRef, ref), [ref]);
+
+  useEffect(() => {
+    const element = layoutRef.current;
+    if (!element || !onLayout) return;
+    const resizeObserver = new ResizeObserver(entries => entries.forEach(entry => {
+      const { width, height, x, y, } = entry.contentRect;
+      onLayout({
+        nativeEvent: {
+          layout: { width, height, x, y, },
+          target: parseTargetId(entry.target.id),
+        },
+      });
+    }));
+    resizeObserver.observe(element);
+    return () => {
+      resizeObserver.disconnect();
+    }
+  }, [onLayout]);
+
+  const { cssProperties, } = useMediaQuery(theme, style);
+  const accessibility = resolveA11y(a11y);
+
+  return (
+    <TextContext.Provider value={ true }>
+      <Component
+        className={ classes }
+        style={ cssProperties }
+        id={ id }
+        data-testid={ testID }
+        ref={ elementRef }
+        { ...accessibility }
+      >
+        { children }
+      </Component>
+    </TextContext.Provider>
   );
 }
 // ======================================================================================

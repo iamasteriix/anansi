@@ -1,7 +1,6 @@
-import type { CSSProperties, ReactElement, Ref } from 'react';
-import type { ElementProps, TsColor, TsTypeface } from '../@core';
-import { createContext, useContext } from 'react';
-import { resolveA11y, useMediaQuery, } from '../@core';
+import type { CSSProperties, Ref } from 'react';
+import type { TextElementProps, TsColor, TsTypeface } from '../@core';
+import { TextElement, } from '../@core';
 import styles from './style.module.css';
 
 
@@ -15,8 +14,6 @@ type TextRole =
   | 'caption' | 'caption-strong'
   | 'mouseprint'
   | 'micro';
-  
-type TextChild = string | number | bigint | boolean | null | undefined | ReactElement<TextProps>;
 
 export type TextVariant = {
   role?: TextRole;
@@ -24,10 +21,9 @@ export type TextVariant = {
   color?: TsColor;
 };
 
-export type TextProps = Omit<ElementProps, 'children'> & {
+export type TextProps = TextElementProps & {
   variant?: TextVariant;
   lines?: number;
-  children?: TextChild | TextChild[];
   ref?: Ref<HTMLParagraphElement>;
 };
 
@@ -55,35 +51,26 @@ export const resolveClampStyle = (lines?: number): CSSProperties => {
 
 
 // Core —————————————————————————————————————————————————————————————————————————————————
-export const TextContext = createContext(false);
-
-
 export const Text = ({
   children, id, lines, theme, style, variant, testID, a11y, ref,
+  onLayout,
 }: TextProps) => {
 
-  // determine whether component has nested children with context
-  const isNested = useContext(TextContext);
-  const Component = isNested ? 'span' : 'p';
-
-  const { cssProperties, } = useMediaQuery(theme, style);
-  const className = resolveVariants(variant);
   const clampStyles = resolveClampStyle(lines);
-  const styleObj = Object.assign(clampStyles, cssProperties);
-  const accessibility = resolveA11y(a11y);
+  const styleObj = Object.assign(clampStyles, style);
 
   return (
-    <TextContext.Provider value={ true }>
-      <Component
-        className={ className }
-        style={ styleObj }
-        id={ id }
-        data-testid={ testID }
-        ref={ ref }
-        { ...accessibility }
-      >
-        { children }
-      </Component>
-    </TextContext.Provider>
+    <TextElement
+      classes={ resolveVariants(variant) }
+      theme={ theme }
+      style={ styleObj }
+      id={ id }
+      testID={ testID }
+      a11y={ a11y }
+      ref={ ref }
+      onLayout={ onLayout }
+    >
+      { children }
+    </TextElement>
   );
 }

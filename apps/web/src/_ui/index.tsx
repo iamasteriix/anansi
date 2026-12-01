@@ -14,7 +14,7 @@ export { Drawer } from './drawer';
 export { Press } from './press';
 
 
-import type { ButtonVariant } from './button';
+import type { ButtonGroupVariant, ButtonVariant } from './button';
 import type { TextFieldVariant } from './text-field';
 import type { ToolbarVariant } from './toolbar';
 import type { ViewVariant } from './view';
@@ -25,6 +25,7 @@ declare module './@core' {
     lucidMoonsong: {
       view: ViewVariant;
       button: ButtonVariant;
+      buttonGroup: ButtonGroupVariant;
       toolbar: ToolbarVariant;
       textfield: TextFieldVariant;
       scrollView: ViewVariant;
