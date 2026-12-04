@@ -1,6 +1,11 @@
 import type {
   ComponentType, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref, RefObject,
 } from 'react';
+import type {
+  DefaultNavigatorOptions, Descriptor, DrawerActionHelpers, DrawerNavigationState,
+  DrawerRouterOptions, NavigationHelpers, NavigationProp, ParamListBase, RouteProp,
+  StackNavigationState, StackRouterOptions,
+} from '@react-navigation/native';
 import { tokens } from './tokens';
 
 
@@ -598,4 +603,143 @@ export type VirtualizedListProps<T = unknown, D = unknown> = Omit<ScrollViewElem
   ItemSeparatorComponent?: ComponentType<any> | null;
   ref?: Ref<VirtualizedListHandle>;
 };
+// ======================================================================================
+
+
+// NAVIGATION: Canonical ================================================================
+type DrawerNavigationOptions = {
+  title?: string;
+  drawerLabel?: string | ((props?: { color: string; focused: boolean }) => ElementChildren);
+  drawerIcon?: (props?: { color: string; size: number; focused: boolean }) => ElementChildren;
+};
+
+export type StackNavigationOptions = {
+  title?: string;
+};
+
+type DrawerNavigationProp<
+  ParamList extends ParamListBase = ParamListBase,
+  RouteName extends keyof ParamList = keyof ParamList,
+> = NavigationProp<
+  ParamList,
+  RouteName,
+  string | undefined,
+  DrawerNavigationState<ParamList>,
+  DrawerNavigationOptions,
+  DrawerNavigationEventMap
+> & DrawerActionHelpers<ParamList>;
+type DrawerNavigationHelpers = NavigationHelpers<ParamListBase, DrawerNavigationEventMap> & DrawerActionHelpers<ParamListBase>;
+type DrawerDescriptorMap = Descriptor<DrawerNavigationOptions, DrawerNavigationProp<ParamListBase>, RouteProp<ParamListBase>>;
+// ======================================================================================
+
+
+// NAVIGATION: State machine ============================================================
+export type {
+  NavigationState, PartialState, Route, ParamListBase, NavigationProp,
+  NavigationContainerRef, NavigatorScreenParams,
+} from '@react-navigation/native';
+// ======================================================================================
+
+
+// NAVIGATION: Link =====================================================================
+export type LinkProps = PressElementProps & {
+  route: string;
+  params?: Record<string, unknown>;
+  replace?: boolean;
+};
+// ======================================================================================
+
+
+// NAVIGATION: Drawer ===================================================================
+export type DrawerType = 'front' | 'back' | 'slide' | 'permanent';
+export type DrawerPosition = 'left' | 'right';
+export type DrawerPhase = 'open' | 'opening' | 'closed' | 'closing';
+
+export type DrawerGestureConfig = {
+  activeOffsetX?: [number, number];
+  failOffsetY?: [number, number];
+};
+
+export type DrawerGestureOptions = {
+  enabled: boolean;
+  open: boolean;
+  position: DrawerPosition;
+  edgeWidth: number;
+  minDistance: number;
+  minVelocity: number;
+  gestureConfig: DrawerGestureConfig;
+  rootRef: RefObject<HTMLElement | null>;
+  panelRef: RefObject<HTMLElement | null>;
+  panelWidthRef: RefObject<number>;
+  startDrag: () => void;
+  endDrag: (target: boolean) => void;
+  setProgress: (progress: number) => void;
+  onOpen: () => void;
+  onClose: () => void;
+};
+
+export type DrawerProps = ViewElementProps & {
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  renderDrawerContent?: () => ElementChildren;
+  drawerType?: ResponsiveProp<DrawerType>;
+  drawerPosition?: DrawerPosition;
+  drawerWidth?: number;
+  overlayStyle?: CSSProperties;
+  swipeEnabled?: boolean;
+  swipeEdgeWidth?: number;
+  swipeMinDistance?: number;
+  swipeMinVelocity?: number;
+  configureGestureHandler?: (defaults: DrawerGestureConfig) => DrawerGestureConfig;
+};
+// ======================================================================================
+
+
+// NAVIGATION: Stack navigator ==========================================================
+export type StackNavigationEventMap = Record<string, never>;  // events emitted by navigator
+
+// props accepted beyond router options
+// URL sync is internal (not sure why this note is relevant)
+export type StackNavigationConfig = {};
+
+export type StackNavigatorProps =
+  & StackRouterOptions
+  & StackNavigationConfig
+  & DefaultNavigatorOptions<
+      ParamListBase,
+      string | undefined,
+      StackNavigationState<ParamListBase>,
+      StackNavigationOptions,
+      StackNavigationEventMap,
+      Navigation
+    >;
+// ======================================================================================
+
+
+// NAVIGATION: Drawer navigator =========================================================
+export type DrawerNavigationEventMap = Record<string, never>;  // events emitted by navigator
+
+export type DrawerContentProps = {
+  state: DrawerNavigationState<ParamListBase>;
+  descriptors: Record<string, DrawerDescriptorMap>;
+  navigation: DrawerNavigationHelpers;
+};
+
+// props accepted by the view beyond router options
+type DrawerNavigationConfig = Omit<DrawerProps, 'open' | 'onOpen' | 'onClose'> & {
+  drawerContent?: (props: DrawerContentProps) => ElementChildren;
+};
+
+export type DrawerNavigatorProps =
+  & DrawerRouterOptions
+  & DrawerNavigationConfig
+  & DefaultNavigatorOptions<
+      ParamListBase,
+      string | undefined,
+      DrawerNavigationState<ParamListBase>,
+      DrawerNavigationOptions,
+      DrawerNavigationEventMap,
+      Navigation
+    >;
 // ======================================================================================

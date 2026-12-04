@@ -31,7 +31,7 @@ const colorTokens = {
 const typographyTokens = {
   fontBody: 'OpenSans-Regular',
   fontMono: 'JetBrainsMono-Regular',
-  fontHeadline: 'GoogleSans-Regular',
+  fontHeadline: 'BricolageGrotesque-Regular',
   text2xs: '.625rem',
   textXs: '.75rem',
   textSm: '.875rem',

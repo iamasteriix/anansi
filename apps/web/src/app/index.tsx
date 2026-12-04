@@ -1,27 +1,32 @@
-import { AppView, Drawer } from '@/_ui';
+import { AppView, } from '@/_ui';
+import { createDrawerNavigator, NavigationContainer } from '@/_ui/@core';
 import { Home } from '@/layouts';
-import { useState } from 'react';
 import { DrawerContent } from '@/components';
+import { Search } from '@/_ui/@icons';
+
+
+const Drawer = createDrawerNavigator();
 
 
 export const App = () => {
-
-  const [open, setOpen] = useState(false);
-
   return (
     <AppView>
-      <Drawer
-        open={ open }
-        onOpen={ () => setOpen(true) }
-        onClose={ () => setOpen(false) }
-        drawerType='back'
-        drawerWidth={ 270 }
-      >
-        <Drawer.Content theme={{ height: 'fluid-6', }}>
-          <DrawerContent/>
-        </Drawer.Content>
-        <Home openDrawer={ () => setOpen(!open) }/>
-      </Drawer>
+      <NavigationContainer>
+        <Drawer.Navigator
+          drawerContent={ DrawerContent }
+          drawerType='back'
+          drawerWidth={ 270 }
+        >
+          <Drawer.Screen
+            name='Search'
+            component={ Home }
+            options={{
+              title: 'Search',
+              drawerIcon: Search,
+            }}
+          />
+        </Drawer.Navigator>
+      </NavigationContainer>
     </AppView>
   );
 }

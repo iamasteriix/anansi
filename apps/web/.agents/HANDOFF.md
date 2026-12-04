@@ -1,116 +1,99 @@
-# parity-ui (web) — Handoff
+# parity-ui — Handoff
 
 ## Mission
-React framework where web and native share 100% API surface. Web-incompatible
-native props (and vice-versa) are dropped entirely; internal divergence is fine
-as long as surface parity holds. This repo is the **web** implementation; a
-native implementation will mirror it component-for-component.
-
-Parity is measured against *this* API, not against React Native. Components that
-expand on RN (e.g. `PageView`, `AppView`) are expansions on both platforms — not
-exceptions to the rule. Tauri is not a parity target: web render path, system
-integration is a backend delta, no per-op mapping table.
+React framework where web and native share 100% API surface — including
+installation and configuration. Web-incompatible native props (and
+vice-versa) are dropped entirely; internal divergence is fine as long as
+surface parity holds. RN is the reference for both platforms; web runs on
+react-native-web, native mirrors it component-for-component. Components
+that expand on RN (e.g. `PageView`, `AppView`) are expansions on both
+platforms.
 
 ## Current state
-- Intake complete: `@core`, `icons/`, 16 components.
-- **Track C (nav adapter) is active and urgent.** Contract spec complete; no
-  adapter implementations yet; `Drawer` / `PageView` / `AppView` blocked on it.
-- Track B (agent driver) specced, on hold until C lands.
-- Debug queue: clean through `Text`; resumes at `Image`. C clears the tail.
-- Known-broken (unverified unless noted):
-  - `SectionList`: section `footer` row pushed *before* items.
-  - `SectionList.scrollToLocation`: `itemIndex === null` guard misses `undefined`.
-  - `FlatList`: `keyExtractor` reads `row[0]` — crashes on empty padded rows.
-  - `FlatList` / `SectionList`: `initialScrollIndex`, `windowSize`, `extraData`
-    destructured but not forwarded to `VirtualizedList`. ← batch item 3
-  - `Image`: `onLayout` payload is `{ layout, target }`, not `{ nativeEvent: {…} }`.
-  - `Image`: layout effect deps `[onLayout]` defeat the latest-callback-ref pattern.
-- Surface divergences to decide (choices, not bugs):
-  - `Button` / `TextField`: `alignment` slotProp read pre-render — works today, fragile.
-  - `TextField.Field` / `TextField.Text` are untagged → land in `default`, not slots.
+- **Full rewrite in progress.** Baseline repo is deprecated — kept only
+  as a source of ideas (slots, groups, theme resolver shape, layer/hover
+  primitives, agent-driver spec), not as code to preserve.
+- New repo: empty. First commit is the rebuild plan (see Next actions).
+- Agent driver: specced (Track B); roadmap under revision to target
+  RN-web primitives. First-class for v0.2.
+- Theming: needs to be rethought entirely. Deferred to its own
+  conversation at the start of the rebuild session.
 
 ## Next actions
 
-### Track C — nav adapter (resume here)
-1. Stress-test `@core/nav/contract.ts` against React Router (web) and Expo
-   Router (native) — top of next conversation. See `nav-contract` skill.
-2. Build web adapter first: `registerNavAdapter('react-router', …)`.
-3. Wire `Drawer` / `PageView` / `AppView` to `useNavigate` / `useParams` /
-   `useNavState`.
-4. Re-enter debug queue at those three.
+### Rebuild session — plan first, then execute
+1. **Rethink theming.** RN-web style objects vs CSSProperties, and
+   whether the breakpoint resolver survives. This is the innovation —
+   do not skip or shortcut.
+2. **Port `Button` + `TextField`** onto RN-web primitives with slots +
+   a11y + driver registration intact. Gate before full rewrite.
+3. **Lock v0.1 scope:** routing shipped — stock React Navigation on
+   RN-web.
+4. **Lock v0.2 scope:** agent driver as first-class citizen.
 
-### Track A — debug queue (resume after C tail)
-`Image` → `Icon` → `Button` → `Badge` → `TextField` → `Toolbar` → `ScrollView`
-→ `FlatList` → `SectionList` → `HoverView`. (`PageView` / `AppView` / `Drawer`
-cleared by C.) Batch item 3 (forwarding gaps) still queued.
-
-### Track B — agent driver (on hold)
-Full roadmap in `agent-driver` skill. Do not resume until C lands.
+### Open questions the rebuild must answer
+- Are `PageView` / `AppView` still the right shells, now that RN-web
+  provides primitives they wrapped?
+- Does the slot system survive theme change? (Slots don't depend on
+  CSS; likely yes, but verify.)
+- Do `LayerProvider` / `HoverElement` survive, or does RN-web have
+  equivalents worth adopting?
+- Does the TanStack-backed list survive? (See Decisions.)
 
 ## Decisions
-- 2026-11-26 — `HANDOFF.md` at repo root, ≤150 lines, rewritten not appended.
-- 2026-11-26 — Intake was one-shot per sublibrary; debug is per-component.
-- 2026-11-26 — `PageView` / `AppView` deliberately replace `SafeAreaView` /
-  `SafeAreaProvider`. Expansion on both platforms. Do not rename to match RN.
-- 2026-11-26 — Parity is web↔native, not web↔RN. RN docs are a *reference* for
-  native-only props, not a target.
-- 2026-11-30 — Batch items 1 (`View.onLayout`) and 2 (`PressElement.onLayout`)
-  landed.
-- 2026-11-30 — `Text` clamp: user `style` overrides `lines`. `lines` is a
-  convenience default, not a hard constraint.
-- 2026-11-30 — `TextElement` lives in `@core`; `Text` is a thin wrapper.
-- 2026-11-30 — Expo Exact rejected as platform target: shared behavior across
-  platforms > per-platform optimization. No new language; no dropping React (yet).
-- 2026-11-30 — Agent-driver direction approved (Track B).
-- 2026-12-01 — Tauri is not a parity target: web render path, system integration
-  is a backend delta.
-- 2026-12-01 — Agent driver registers at the **primitive** level, not component
-  level. Registry is the contract; any `@core`-composed component is drivable
-  with zero per-component code.
-- 2026-12-01 — Agent driver gated by build-time `__DRIVER__`; null-object no-ops
-  when off; must tree-shake to zero in prod.
-- 2026-12-01 — Nav contract at `@core/nav/contract.ts`; routers are peer
-  third-party plugins, no first-among-equals. Core never imports a plugin.
-- 2026-12-01 — Nav route identity: strings; `resolveUrl` is an optional
-  capability, not required.
-- 2026-12-01 — Nav capability divergence is adapter's job, not core's:
-  file-based routers set `stack:false`, `push≡navigate`.
+
+### Foundational — these bind the rebuild
+- 2026-11-26 — `PageView` / `AppView` are deliberate expansions on both
+  platforms (native: SafeAreaView / SafeAreaProvider). Do not rename.
+- 2026-11-30 — Expo Exact rejected: shared behavior > per-platform
+  optimization. No new language; no dropping React (yet).
+- 2026-12-01 — Tauri is not a parity target: web render path, system
+  integration is a backend delta.
+- 2026-12-01 — Agent driver registers at the primitive level. Any
+  composed component is drivable with zero per-component code. Gated by
+  build-time `__DRIVER__`; tree-shakes to zero in prod.
+
+### Pivot — reason and shape
+- 2026-12-04 — PIVOT: rebuild on react-native-web. v0.1 ships routing;
+  v0.2 makes the agent driver first-class. Triggers: routing fight cost
+  real time; RN-web matured underneath us; re-implementing proven
+  technology is not the point.
+- 2026-12-04 — Navigators: stock @react-navigation/* (RN-web on web).
+  No custom navigators. Our StackNavigator / DrawerNavigator are retired.
+- 2026-12-04 — Router: React Navigation only. No adapter registry, no
+  router-agnosticism. `@core` depends on it internally; consumer installs
+  `@core` only and never imports `@react-navigation/*`.
+- 2026-12-04 — Our `Drawer` component retired: the drawer package ships
+  a working alternative. Custom drawer UI, if any, is `drawerContent`.
+
+### Philosophy
+- 2026-12-04 — Don't reinvent working wheels; also don't carry
+  sub-optimal RN code to save effort. Lists are the test case: RN's
+  lists are not web-optimized, so keep a TanStack-backed list unless a
+  genuinely good web alternative exists.
+- 2026-12-04 — Parity rule: if native can't, web doesn't. Surface
+  parity is non-negotiable; internal divergence is fine.
+- 2026-12-04 — Parity reference revised (supersedes 2026-11-26): RN is
+  the foundation for both platforms via RN-web. Our surface = RN-web
+  surface + theme/slots/driver additions, mirrored on native.
 
 ## Gotchas
-- Slot props: `createSlot`'s `splitProps` deletes slot-only props before
-  forwarding, so a parent reading `slotProp(el, 'alignment')` must run *before*
-  the slot renders. Applies to `Button`, `TextField`, `Toolbar`, `Badge`,
-  `PageView`.
-- Every primitive wraps `onLayout` in `{ nativeEvent }` except `Image`.
-- CSS module naming: `style.module.css` in most components, `styles.module.css`
-  in `HoverView`. Imports differ; don't assume.
-- `StyleSheet` and `ThemeSheet` both exist; `ThemeSheet.create` returns
-  `Readonly<T>`.
-- `useMediaQuery` returns `{ cssProperties, breakpoint }`; every primitive calls it.
-- `createIcon`'s `fill` is destructured off, so `<svg fill='none'>` never carries
-  the caller's fill down — only paths get it.
-- Icons: only `ellipsis.tsx` was read. `plus` / `search` / `menu` exist; assume
-  the `createIcon({ paths }) → IconComponent wrapper` pattern holds until proven.
-- Memory layer is `AGENTS.md` at repo root (auto-loaded); skills in `.agents/skills/`.
-- `TextElement` (in `@core`) owns p/span nesting via `TextContext`; `Text` is a wrapper.
-- **Prose responses stay <10 lines; code blocks excluded.** (User directive,
-  2026-12-01.)
-- Nav adapters: React Router is declarative/component-driven; Expo Router is
-  file-based. `subscribe` and `params` carry the impedance — native adapter
-  does real translation, not wrapping.
+- Prose responses stay <10 lines; code blocks excluded. (User directive.)
+- Peer-dependency / installation parity is a recurring problem
+  (`react-native-web` is today's example). Worth a system; revisit later.
+- RN-web and RN diverge on lists and a handful of primitives. When a
+  primitive misbehaves on web, check RN-web's docs before assuming the
+  RN behavior holds — surface parity is not implementation parity.
 
 ## Skills
-- `debug-component` — load when debugging a single component in this repo.
-- `parity-audit` — load when comparing web↔native surfaces, or auditing RN.
+- `debug-component` — load when debugging a single component.
+- `parity-audit` — load when comparing surfaces (ours vs RN).
 - `handoff-ritual` — load at end of session.
-- `agent-driver` — load when resuming Track B (agent driver). Holds the
-  exhaustive roadmap.
-- `nav-contract` — load when adding a nav adapter or debugging nav wiring.
-  Holds the contract spec.
+- `agent-driver` — load when resuming Track B; roadmap is
+  foundation-neutral, primitive names resolved in rebuild.
 
 ## Ritual
-End of session:
 1. Rewrite `Current state` and `Next actions` from scratch.
 2. Append new `Decisions` / `Gotchas` lines.
-3. Apply a Condense Trigger (from `handoff-ritual`).
-4. Apply a Skill Trigger (from `handoff-ritual`).
+3. Apply a Condense Trigger from `handoff-ritual`.
+4. Apply a Skill Trigger from `handoff-ritual`.

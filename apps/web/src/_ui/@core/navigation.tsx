@@ -1,60 +1,94 @@
-import type { CSSProperties, RefObject, TransitionEvent } from 'react';
-import type { ResponsiveProp, ViewElementProps } from '../@core';
+import type { CSSProperties, TransitionEvent } from 'react';
+import type {
+  DrawerActionHelpers, DrawerNavigationState, DrawerRouterOptions, NavigatorTypeBagBase,
+  ParamListBase, StackActionHelpers, StackNavigationState, StackRouterOptions,
+  StaticConfig, TypedNavigator,
+} from '@react-navigation/native';
+import type {
+  DrawerGestureConfig, DrawerGestureOptions, DrawerPhase, DrawerPosition, DrawerProps,
+  DrawerType, LinkProps, NativeEvent, PressEvent, StackNavigatorProps,
+  DrawerNavigatorProps, DrawerNavigationOptions, DrawerNavigationEventMap,
+  StackNavigationOptions, StackNavigationEventMap,
+ } from './types';
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
 import { useDrag } from '@use-gesture/react';
 import {
-  createSlot, mergeRefs, resolveBreakpoint, SlotScopeProvider, useLayerBehavior,
-  useMediaQuery, useSlots, ViewElement,
-} from '../@core';
+  createNavigatorFactory, DrawerActions, DrawerRouter, StackActions, StackRouter,
+  useNavigation, useNavigationBuilder,
+} from '@react-navigation/native';
+import { resolveBreakpoint, useMediaQuery } from './theme';
+import { mergeRefs } from './utilities';
+import { useLayerBehavior, } from './provider-components';
+import { PressElement, ViewElement } from './ui-components';
 import styles from './style.module.css';
 
 
-// Types ————————————————————————————————————————————————————————————————————————————————
-type DrawerType = 'front' | 'back' | 'slide' | 'permanent';
-type DrawerPosition = 'left' | 'right';
-type DrawerPhase = 'open' | 'opening' | 'closed' | 'closing';
-
-type DrawerGestureConfig = {
-  activeOffsetX?: [number, number];
-  failOffsetY?: [number, number];
-};
-
-type DrawerGestureOptions = {
-  enabled: boolean;
-  open: boolean;
-  position: DrawerPosition;
-  edgeWidth: number;
-  minDistance: number;
-  minVelocity: number;
-  gestureConfig: DrawerGestureConfig;
-  rootRef: RefObject<HTMLElement | null>;
-  panelRef: RefObject<HTMLElement | null>;
-  panelWidthRef: RefObject<number>;
-  startDrag: () => void;
-  endDrag: (target: boolean) => void;
-  setProgress: (progress: number) => void;
-  onOpen: () => void;
-  onClose: () => void;
-};
-
-type DrawerProps = ViewElementProps & {
-  open: boolean;
-  onOpen: () => void;
-  onClose: () => void;
-  drawerType?: ResponsiveProp<DrawerType>;
-  drawerPosition?: DrawerPosition;
-  drawerWidth?: number;
-  overlayStyle?: CSSProperties;
-  swipeEnabled?: boolean;
-  swipeEdgeWidth?: number;
-  swipeMinDistance?: number;
-  swipeMinVelocity?: number;
-  configureGestureHandler?: (defaults: DrawerGestureConfig) => DrawerGestureConfig;
-};
+// // STATE MACHINE ========================================================================
+export {
+  NavigationContainer, useNavigation, useRoute, useFocusEffect, useIsFocused,
+  useNavigationState, useNavigationContainerRef,
+  StackActions, DrawerActions,
+} from '@react-navigation/native';
+// // ======================================================================================
 
 
+// LINK =================================================================================
+/**
+ * Something about how `<a href/>` is better for this component on web, which I guess
+ * makes sense. But that's more of a patch thing if it does get annoying. But I'm holding
+ * back because of desktop (you don't typically open new tabs on desktop apps)
+ */
+export const Link = ({
+  route, params, replace,
+  onPress, onPressIn, onPressOut, onLongPress, onPressMove, onHoverIn, onHoverOut,
+  children, id, style, theme, a11y, testID, ref,
+  onLayout,
+  delayLongPress = 500,
+  disabled = false, 
+}: LinkProps) => {
+
+  const { dispatch } = useNavigation();
+
+  const handlePress = useCallback((event: NativeEvent<PressEvent>) => {
+    dispatch(
+      replace ?
+        StackActions.replace(route, params) :
+        StackActions.push(route, params)
+    );
+    onPress?.(event);
+  }, [dispatch, StackActions, onPress]);
+
+  const accessibility = { role: 'link', ...a11y, };
+
+  return (
+    <PressElement
+      onPress={ handlePress }
+      onPressIn={ onPressIn }
+      onPressOut={ onPressOut }
+      onLongPress={ onLongPress }
+      onPressMove={ onPressMove }
+      onHoverIn={ onHoverIn }
+      onHoverOut={ onHoverOut }
+      onLayout={ onLayout }
+      delayLongPress={ delayLongPress }
+      disabled={ disabled }
+      style={ style }
+      theme={ theme }
+      id={ id }
+      testID={ testID }
+      ref={ ref }
+      a11y={ accessibility }
+    >
+      { children }
+    </PressElement>
+  );
+}
+// ======================================================================================
+
+
+// DRAWER ===============================================================================
 // Utils ————————————————————————————————————————————————————————————————————————————————
 const resolveStyle = ({
   type, drawerPosition, interactive, isPermanent,
@@ -237,7 +271,7 @@ export const Drawer = ({
   children, id, theme, style, a11y, testID, ref,
   onLayout,
   open, drawerWidth, overlayStyle,
-  onOpen, onClose, configureGestureHandler,
+  onOpen, onClose, renderDrawerContent, configureGestureHandler,
   drawerType = 'front',
   drawerPosition = 'left',
   swipeEnabled = true,
@@ -250,7 +284,7 @@ export const Drawer = ({
   const type = resolveBreakpoint(drawerType, breakpoint) ?? 'front';
   const isPermanent = type === 'permanent';
 
-    const {
+  const {
     phase, interactive, animating, progress, mounted,
     onTranstitionEnd, startDrag, endDrag, setProgress,
   } = useDrawerPhase(open);
@@ -327,8 +361,6 @@ export const Drawer = ({
     if (!suppressClick.current) onClose();
   }
 
-  const slots = useSlots(children, ['slot']);
-
   const { classes, cssVars, } = resolveStyle({
     type, drawerPosition, interactive, isPermanent, animating,
     style, progress, drawerWidth,
@@ -344,15 +376,13 @@ export const Drawer = ({
       ref={ elementRef }
       onLayout={ onLayout }
     >
-      { (isPermanent || mounted) &&
+      { ((isPermanent || mounted) && renderDrawerContent) &&
         <ViewElement
           classes={ styles['drawer__panel'] }
           a11y={{ role: 'dialog', ...a11y, }}
           ref={ panelRef }
         >
-          <SlotScopeProvider value='Drawer'>
-            { slots.slot }
-          </SlotScopeProvider>
+          { renderDrawerContent() }
         </ViewElement>
       }
       <ViewElement classes={ styles['drawer__main'] }>
@@ -360,7 +390,7 @@ export const Drawer = ({
           classes={ styles['drawer__content'] }
           ref={ contentRef }
         >
-          { slots.default }
+          { children }
         </ViewElement>
         { !isPermanent &&
           <div
@@ -374,10 +404,182 @@ export const Drawer = ({
     </ViewElement>
   );
 }
+// ======================================================================================
 
 
-// Slots ————————————————————————————————————————————————————————————————————————————————
-Drawer.Content = createSlot(ViewElement, {
-  slotName: 'slot',
-  parentName: 'Drawer',
-});
+// STACK NAVIGATOR ======================================================================
+// Types ————————————————————————————————————————————————————————————————————————————————
+export type StackTypeBag<
+  ParamList extends ParamListBase = ParamListBase,
+  NavigatorID extends string | undefined = string | undefined,
+> = {
+  ParamList: ParamList;
+  NavigatorID: NavigatorID;
+  State: StackNavigationState<ParamList>;
+  ScreenOptions: StackNavigationOptions;
+  EventMap: StackNavigationEventMap;
+  NavigationList: Record<keyof ParamList, never>;
+  Navigator: typeof StackNavigator;
+};
+
+
+// Core —————————————————————————————————————————————————————————————————————————————————
+/**
+ * - Web doesn't preserve state (screen or stack? What's the difference anyway?) when a
+ * screen is popped and the screen is unmounted because it is out of focus.
+ * It is remounted on `goBack`.
+ * - Rapid-navigation batching may desync counts
+ * - `goBack()` twice in one tick loses one URL move
+ * - No custom path mapping
+ */
+const StackNavigator = ({ children, screenOptions, ...rest }: StackNavigatorProps) => {
+  const { state, descriptors, navigation, render, } = useNavigationBuilder<
+    StackNavigationState<ParamListBase>,
+    StackRouterOptions,
+    StackActionHelpers<ParamListBase>,
+    StackNavigationOptions,
+    StackNavigationEventMap
+  >(StackRouter, { ...rest, children, screenOptions, });
+
+  const prevRef = useRef<{ routeName: string; count: number } | null>(null);
+  const fromPopstateRef = useRef(false);
+  const userInitiatedBackRef = useRef(false);
+
+  // state to URL sync on push/replace/pop
+  useEffect(() => {
+    const routeName = state.routes[state.index]?.name ?? '';
+    const count = state.routes.length;
+    const prev = prevRef.current;
+    prevRef.current = { routeName, count };
+    const targetUrl = '/' + routeName;
+    if (!prev) {
+      if (window.location.pathname !== targetUrl) window.history.replaceState({ route: routeName }, '', targetUrl);
+      return;
+    }
+    if (routeName === prev.routeName) return;
+    if (fromPopstateRef.current) {
+      fromPopstateRef.current = false;
+      return; // URL already moved by browser
+    }
+
+    if (count > prev.count) window.history.pushState({ route: routeName }, '', targetUrl);
+    else if (count === prev.count) window.history.replaceState({ route: routeName }, '', targetUrl);
+    else {
+      userInitiatedBackRef.current = true;
+      window.history.back();
+    }
+  }, [state]);
+
+  // URL to state sync on `popstate`
+  useEffect(() => {
+    const onPopState = () => {
+      if (userInitiatedBackRef.current) {
+        userInitiatedBackRef.current = false;
+        return;
+      }
+      fromPopstateRef.current = true;
+      navigation.goBack();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [navigation]);
+
+  const focusedKey = state.routes[state.index]?.key;
+  const focused = focusedKey ? descriptors[focusedKey] : null;
+
+  return render(focused?.render() ?? null);
+}
+
+
+export const createStackNavigator = <
+  const ParamList extends ParamListBase,
+  const NavigatorID extends string | undefined = string | undefined,
+  const TypeBag extends NavigatorTypeBagBase = StackTypeBag<ParamList, NavigatorID>,
+  const Config extends StaticConfig<TypeBag> = StaticConfig<TypeBag>
+>(config?: Config): TypedNavigator<TypeBag, Config> => (
+  createNavigatorFactory(StackNavigator)(config) as TypedNavigator<TypeBag, Config>
+);
+// ======================================================================================
+
+
+// DRAWER NAVIGATOR =====================================================================
+// Types ————————————————————————————————————————————————————————————————————————————————
+type DrawerTypeBag<
+  ParamList extends ParamListBase = ParamListBase,
+  NavigatorID extends string | undefined = string | undefined
+> = {
+  ParamList: ParamList;
+  NavigatorID: NavigatorID;
+  State: DrawerNavigationState<ParamList>;
+  ScreenOptions: DrawerNavigationOptions;
+  EventMap: DrawerNavigationEventMap;
+  NavigationList: Record<keyof ParamList, never>;
+  Navigator: typeof DrawerNavigator;
+};
+
+
+// Core —————————————————————————————————————————————————————————————————————————————————
+const DrawerNavigator = ({
+  screenOptions, drawerContent,
+  drawerWidth, overlayStyle, drawerType, drawerPosition, swipeEnabled, swipeEdgeWidth,
+  swipeMinDistance, swipeMinVelocity,
+  configureGestureHandler,
+  children, id, theme, style, a11y, testID, ref,
+  onLayout, ...rest
+}: DrawerNavigatorProps) => {
+
+  const { state, descriptors, navigation, render, } = useNavigationBuilder<
+    DrawerNavigationState<ParamListBase>,
+    DrawerRouterOptions,
+    DrawerActionHelpers<ParamListBase>,
+    DrawerNavigationOptions,
+    DrawerNavigationEventMap
+  >(DrawerRouter, { ...rest, children, screenOptions, });
+
+  const drawerEntry = [...state.history]
+    .reverse()
+    .find(history => history.type === 'drawer');
+
+  const focusedKey = state.routes[state.index]?.key;
+  const focused = focusedKey ? descriptors[focusedKey] : null;
+
+  const panel = drawerContent?.({ state, descriptors, navigation, });
+
+  return render(
+    <Drawer
+      open={ drawerEntry?.status === 'open' }
+      onOpen={ () => navigation.dispatch(DrawerActions.openDrawer()) }
+      onClose={ () => navigation.dispatch(DrawerActions.closeDrawer()) }
+      renderDrawerContent={ () => panel }
+      drawerPosition={ drawerPosition }
+      drawerType={ drawerType }
+      drawerWidth={ drawerWidth }
+      swipeEnabled={ swipeEnabled }
+      swipeEdgeWidth={ swipeEdgeWidth }
+      swipeMinDistance={ swipeMinDistance }
+      swipeMinVelocity={ swipeMinVelocity }
+      overlayStyle={ overlayStyle }
+      configureGestureHandler={ configureGestureHandler }
+      theme={ theme }
+      style={ style }
+      id={ id }
+      testID={ testID }
+      ref={ ref }
+      a11y={ a11y }
+      onLayout={ onLayout }
+    >
+      { focused?.render() ?? null }
+    </Drawer>
+  );
+}
+
+
+export const createDrawerNavigator = <
+  const ParamList extends ParamListBase,
+  const NavigatorID extends string | undefined = string | undefined,
+  const TypeBag extends NavigatorTypeBagBase = DrawerTypeBag<ParamList, NavigatorID>,
+  const Config extends StaticConfig<TypeBag> = StaticConfig<TypeBag>
+>(config?: Config): TypedNavigator<TypeBag, Config> => (
+  createNavigatorFactory(DrawerNavigator)(config) as TypedNavigator<TypeBag, Config>
+);
+// ======================================================================================

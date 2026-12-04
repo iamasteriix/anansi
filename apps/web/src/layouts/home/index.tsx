@@ -1,30 +1,26 @@
 import { useState } from 'react';
 import { Button, PageView, Text, TextField, View, } from '@/_ui';
 import { Ellipsis, Folder, Menu, Plus, Search } from '@/_ui/@icons';
-import { ThemeSheet } from '@/_ui/@core';
+import { DrawerActions, ThemeSheet, useNavigation, } from '@/_ui/@core';
 import { IllustratedMessageCard } from '@/components';
 import images from '@/assets/images';
 
 
-type PageProps = {
-  openDrawer?: () => void;
-};
-
-
-export const Home = ({ openDrawer }: PageProps) => {
+export const Home = () => {
 
   const [query, setQuery] = useState('');
+  const navigation = useNavigation();
 
   return (
     <PageView theme={ theme.container }>
 
       <PageView.Toolbar
-        alignment='top'
         theme={ theme.header }
+        alignment='top'
       >
         <PageView.Toolbar.Slot alignment='start'>
           <Button
-            onPress={ openDrawer }
+            onPress={ () => navigation.dispatch(DrawerActions.openDrawer()) }
             variant={ variants.button.menu }
           >
             <Button.Icon icon={ Menu }/>

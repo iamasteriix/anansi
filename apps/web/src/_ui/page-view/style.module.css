@@ -1,7 +1,7 @@
 .page-view {
   width: 100vw;
   min-width: 240px;
-  height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   flex: 1;

@@ -301,7 +301,7 @@ const getBreakpointServerSnapshot = (): BreakpointType | undefined => undefined;
 
 /**
  * Memoizes only when `theme` and `style` are referentially stable. You are encouraged to use
- * `ThemeSheet.create` at module level since inline `theme={{ .... }}` recomputes every render
+ * `ThemeSheet.create` at module level since inline `theme={{ ... }}` recomputes every render
  */
 export const useMediaQuery = (
   theme?: TSProperties,

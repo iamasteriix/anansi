@@ -10,8 +10,9 @@ export { Image } from './image';
 export { HoverView } from './hover-view';
 export { FlatList } from './flatlist';
 export { SectionList } from './section-list';
-export { Drawer } from './drawer';
 export { Press } from './press';
+
+export { Drawer } from './@core';
 
 
 import type { ButtonGroupVariant, ButtonVariant } from './button';

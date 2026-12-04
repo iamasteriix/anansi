@@ -1,5 +1,8 @@
-import type { CSSProperties } from 'react';
-import type { AbsoluteFillStyle, StorageAdapter, StorageTopics, StyleProp, } from './types';
+import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
+import type {
+  A11yProps, AbsoluteFillStyle, StorageAdapter, StorageTopics, StyleProp,
+} from './types';
+import { Children, cloneElement, Fragment, isValidElement, } from 'react';
 
 
 // STORAGE ==============================================================================
@@ -92,4 +95,60 @@ export const StyleSheet = {
   absoluteFill: absoluteFillObject,
   hairlineWidth: 1 /(typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1),
 };
+// ======================================================================================
+
+
+// FUNCTIONAL ===========================================================================
+export const flattenChildren = (children: ReactNode): ReactElement[] => {
+  const stack = Children.toArray(children)
+    .reverse()
+    .map(node => ({ node, prefix: '' }));
+  const flatChildrenList: ReactElement[] = [];
+  while (stack.length) {
+    const { node, prefix } = stack.pop()!;
+    if (!isValidElement(node)) continue;
+    const key = `${prefix}${node.key}`;
+    if (node.type === Fragment) {
+      const inner = Children.toArray((node.props as { children?: ReactNode }).children);
+      for (let i = inner.length - 1; i >= 0; i--) {
+        stack.push({ node: inner[i], prefix: `${key}/` });
+      }
+    } else flatChildrenList.push(prefix ? cloneElement(node, { key }) : node);
+  }
+
+  return flatChildrenList;
+}
+
+
+export const mergeRefs = <T extends Element>(...refs: Array<Ref<T> | undefined | null>) => (
+  (node: T | null) => {
+    for (const ref of refs) {
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    }
+  }
+);
+// ======================================================================================
+
+
+// A11Y =================================================================================
+export const resolveA11y = (props?: A11yProps): object => {
+  if (!props) return {};
+  return Object.fromEntries(
+    Object.entries({
+      'aria-label': props.label,
+      'role': props.role,
+      'aria-disabled': props.state?.disabled,
+      'aria-selected': props.state?.selected,
+      'aria-checked': props.state?.checked,
+      'aria-valuenow': props.value?.now,
+      'aria-valuemax': props.value?.max,
+      'aria-valuemin': props.value?.min,
+      'aria-valuetext': props.value?.text,
+      'aria-busy': props.state?.busy,
+      'aria-expanded': props.state?.expanded,
+      'aria-description': props.hint,
+      'aria-hidden': props.hidden,
+    }).filter(([_, value]) => value !== null && value !== undefined));
+}
 // ======================================================================================

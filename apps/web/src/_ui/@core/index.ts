@@ -12,23 +12,37 @@ export type {
   TextElementProps,
   ListRenderItemInfo,
   A11yProps,
+  NavigationState, PartialState, Route, ParamListBase, NavigationProp,
+  NavigationContainerRef, NavigatorScreenParams, LinkProps, DrawerContentProps,
 } from './types';
 
-export { resolveA11y } from './a11y';
-export { storageAdapter, StyleSheet, } from './utilities';
+export {
+  storageAdapter,
+  StyleSheet, resolveA11y,
+  mergeRefs, flattenChildren,
+} from './utilities';
 export {
   resolveThemeSheet, resolveBreakpoint, ThemeSheet, useMediaQuery, useTheme,
 } from './theme';
 export { tokens } from './tokens';
 export {
+  ViewElement, PressElement, TextInputElement, ScrollViewElement,
+  VirtualizedList, TextElement,
+  resolveGlassStyle,
+} from './ui-components';
+export {
   ThemeProvider, SlotScopeProvider, GroupItemProvider, LayerProvider,
   HoverScopeProvider,
-  ViewElement, PressElement, TextInputElement, HoverElement, ScrollViewElement,
-  VirtualizedList, TextElement,
+  HoverElement,
   useSlots, createSlot, slotProp, createGroup, useGroupItem, useHoverListItem,
   useHoverListNavigation, useLayer, useLayerBehavior,
-  resolveGlassStyle, mergeRefs, flattenChildren,
-} from './elements';
+} from './provider-components';
+export {
+  Drawer,
+  NavigationContainer, useNavigation, useRoute, useFocusEffect, useIsFocused,
+  useNavigationState, useNavigationContainerRef, DrawerActions,
+  Link, createStackNavigator, createDrawerNavigator,
+} from './navigation';
 
 import styles from './style.module.css';
 export { styles };

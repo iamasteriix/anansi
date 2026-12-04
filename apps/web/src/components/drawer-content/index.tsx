@@ -1,12 +1,32 @@
-import { Image, Press, Text, View } from '@/_ui';
+import type { DrawerContentProps } from '@/_ui/@core';
+import { Button, Image, Press, Text, View } from '@/_ui';
 import { ThemeSheet } from '@/_ui/@core';
 import images from '@/assets/images';
 
 
-export const DrawerContent = () => {
+export const DrawerContent = ({
+  descriptors,
+  navigation: { navigate },
+  state: { routes, },
+}: DrawerContentProps) => {
   return (
     <View theme={ theme.container }>
       <Header/>
+      <View theme={ theme.content }>
+        {
+          routes.map(({ key, name }) => {
+            const { drawerIcon, title } = descriptors[key].options;
+            return (
+              <Button
+                key={ key }
+                onPress={ () => navigate(`${name}`) }
+                variant={ variants.button.option }
+              >
+                <Text>{ title }</Text>
+              </Button>
+            );
+        })}
+      </View>
       <Footer/>
     </View>
   );
@@ -42,6 +62,11 @@ const Footer = () => {
 
 const theme = ThemeSheet.create({
   container: { flex: 'auto', },
+  content: {
+    width: 'fluid-6',
+    height: 'fluid-6',
+    paddingHorizontal: 'relative-2',
+  },
   header: {
     width: 'fluid-6',
     marginBottom: 'auto',
@@ -64,5 +89,16 @@ const theme = ThemeSheet.create({
     width: 'relative-8',
     height: 'relative-8',
     borderRadius: '2xl',
+  },
+});
+
+
+const variants = ThemeSheet.variants.lucidMoonsong({
+  button: {
+    option: {
+      fill: 'ghost',
+      fit: 'fluid-6',
+      justify: 'start',
+    },
   },
 });

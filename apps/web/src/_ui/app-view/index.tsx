@@ -12,16 +12,17 @@ export const AppView = ({
     <ThemeProvider>
     <LayerProvider>
       <ViewElement
-        classes={styles['app-view']}
-        theme={theme}
-        style={style}
-        a11y={a11y}
-        testID={testID}
-        id={id}
+        classes={ styles['app-view'] }
+        theme={ theme }
+        style={ style }
+        a11y={ a11y }
+        testID={ testID }
+        id={ id }
       >
-        {children}
+        { children }
       </ViewElement>
     </LayerProvider>
     </ThemeProvider>
   );
-}
+ }
+ 
