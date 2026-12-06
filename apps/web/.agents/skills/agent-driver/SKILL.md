@@ -3,6 +3,11 @@ name: agent-driver
 description: Load when resuming Track B (agent driver) implementation work,
   or when an op needs to be added/changed.
 ---
+
+> **Superseded (2026-12-06):** the A–K plan in `rebuild-plan` replaces
+> the phases below. Rewrite this skill in session A2; until then, do
+> not follow the phase list.
+
 # Agent driver — roadmap
 
 Primitive-level registration is the bet: any composed component is

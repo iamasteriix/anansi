@@ -10,35 +10,38 @@ that expand on RN (e.g. `PageView`, `AppView`) are expansions on both
 platforms.
 
 ## Current state
-- **Full rewrite in progress.** Baseline repo is deprecated — kept only
-  as a source of ideas (slots, groups, theme resolver shape, layer/hover
-  primitives, agent-driver spec), not as code to preserve.
-- New repo: empty. First commit is the rebuild plan (see Next actions).
-- Agent driver: specced (Track B); roadmap under revision to target
-  RN-web primitives. First-class for v0.2.
-- Theming: needs to be rethought entirely. Deferred to its own
-  conversation at the start of the rebuild session.
+- **Full rewrite in progress.** Baseline deprecated; mined for ideas
+  only. New repo: empty — B1 writes the first commit.
+- **Platform model locked** (2026-12-06): suffix-separated sources;
+  shared = pure data/functions + contracts; mechanism forks. Tokens are
+  the only developer-facing compromise.
+- **Rebuild plan locked:** A–K, one session per chunk → `rebuild-plan`
+  skill.
+- **A1 (theme contract) is next.** No code until A1–A3 are accepted.
+- **Agent driver:** model settled; contract spec pending A2.
+- **Layer:** survives v0.1, forked per platform.
 
 ## Next actions
+1. **A1 — Theme vocabulary contract** (own session, spec only):
+   `TokenInput` (six categories), `ThemeTokensType`, `NormalizeTheme`
+   signature, coercion/fallback/warn policy, glass contract, and the
+   shared-vs-forked token map list. Accept: spec promoted to a skill stub.
+2. **A2 — Driver contract** (own session): record shape, id scheme,
+   primitive names, op envelope, frozen error codes; rewrite
+   `agent-driver` skill. Accept: spec + skill updated.
+3. **A3 — Component disposition lock** (own session): 15-component table
+   + PageView/AppView ruling. Accept: table in HANDOFF.
+4. **B1 — Skeleton** (own session): repo layout, suffix resolution, CI
+   matrix (web + native), `__DRIVER__` stub, first commit = plan.
 
-### Rebuild session — plan first, then execute
-1. **Rethink theming.** RN-web style objects vs CSSProperties, and
-   whether the breakpoint resolver survives. This is the innovation —
-   do not skip or shortcut.
-2. **Port `Button` + `TextField`** onto RN-web primitives with slots +
-   a11y + driver registration intact. Gate before full rewrite.
-3. **Lock v0.1 scope:** routing shipped — stock React Navigation on
-   RN-web.
-4. **Lock v0.2 scope:** agent driver as first-class citizen.
-
-### Open questions the rebuild must answer
+## Open questions the rebuild must answer
 - Are `PageView` / `AppView` still the right shells, now that RN-web
-  provides primitives they wrapped?
-- Does the slot system survive theme change? (Slots don't depend on
-  CSS; likely yes, but verify.)
-- Do `LayerProvider` / `HoverElement` survive, or does RN-web have
-  equivalents worth adopting?
-- Does the TanStack-backed list survive? (See Decisions.)
+  provides primitives they wrapped? → A3.
+- Does the slot system survive theme change? (Slots are style-agnostic;
+  verify in G1.)
+- Do `LayerProvider` / `HoverElement` survive? → Yes; forked. See
+  Decisions.
+- Does the TanStack-backed list survive? → Yes. See Decisions.
 
 ## Decisions
 
@@ -77,20 +80,53 @@ platforms.
   the foundation for both platforms via RN-web. Our surface = RN-web
   surface + theme/slots/driver additions, mirrored on native.
 
+### Platform model — 2026-12-06
+- 2026-12-06 — Platforms stay separate by suffix (`acme-js/web`,
+  `/native`, `/desktop`); porting cost = suffix swap. No
+  `Platform.select`/`Platform.OS` in shared code. Fork line = mechanism.
+- 2026-12-06 — Token vocabulary is the developer-facing compromise
+  point: `TokenInput` → `ThemeTokensType` via normalizer. Base tokens
+  build-time; consumer themes once-per-registration (memoized). Coerce →
+  fallback → dev warn; never throw in prod.
+- 2026-12-06 — Glass: `tint`/`intensity`/`interactive` are contract;
+  mechanism forks. Web-only CSS fallbacks (`@supports`,
+  `prefers-reduced-transparency`) are implementation, not contract.
+
+### Agent driver — 2026-12-06
+- 2026-12-06 — Record = neutral fields + forked closures; ops shared.
+  Envelope `{ok,data?,error?}` and error-code set frozen. Conformance is
+  structural (shape, codes, ordering), payload free — not byte-identical.
+
+### Layer — 2026-12-06
+- 2026-12-06 — Layer survives v0.1, forked per platform; portal host is
+  platform-specific (web: DOM; native: J1). `modal`/`trapFocus`/
+  `dismissOnOutside` are modes, not hosts.
+
+### Process — 2026-12-06
+- 2026-12-06 — Rebuild plan = stages A–K (`rebuild-plan` skill); one
+  session per chunk. Contracts (A) gate all code.
+
 ## Gotchas
 - Prose responses stay <10 lines; code blocks excluded. (User directive.)
-- Peer-dependency / installation parity is a recurring problem
-  (`react-native-web` is today's example). Worth a system; revisit later.
-- RN-web and RN diverge on lists and a handful of primitives. When a
-  primitive misbehaves on web, check RN-web's docs before assuming the
-  RN behavior holds — surface parity is not implementation parity.
+- Peer-dependency / installation parity is a recurring problem; worth a
+  system; revisit later.
+- RN-web and RN diverge on lists and a handful of primitives; check
+  RN-web docs before assuming the RN behavior holds.
+- RN-web: every `View` is its own stacking context — Layer must always
+  portal, never render inline.
+- RN-web: `pointerEvents` in a style object is dropped for
+  `box-none`/`box-only`; use the prop.
+- `Platform.OS`/`Platform.select` in a non-suffixed file = fork signal.
+- `resolveA11y` emits `aria-*` today; fork (web) / `accessibility*`
+  (native). Output shape is contract; keys are not.
 
 ## Skills
+- `rebuild-plan` — load at the start of any rebuild session (A–K).
 - `debug-component` — load when debugging a single component.
 - `parity-audit` — load when comparing surfaces (ours vs RN).
 - `handoff-ritual` — load at end of session.
-- `agent-driver` — load when resuming Track B; roadmap is
-  foundation-neutral, primitive names resolved in rebuild.
+- `agent-driver` — load when resuming Track B; roadmap superseded by
+  `rebuild-plan`, rewrite in A2.
 
 ## Ritual
 1. Rewrite `Current state` and `Next actions` from scratch.
