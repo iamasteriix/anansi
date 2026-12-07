@@ -13,19 +13,6 @@ export const DrawerContent = ({
     <View theme={ theme.container }>
       <Header/>
       <View theme={ theme.content }>
-        {
-          routes.map(({ key, name }) => {
-            const { drawerIcon, title } = descriptors[key].options;
-            return (
-              <Button
-                key={ key }
-                onPress={ () => navigate(`${name}`) }
-                variant={ variants.button.option }
-              >
-                <Text>{ title }</Text>
-              </Button>
-            );
-        })}
       </View>
       <Footer/>
     </View>

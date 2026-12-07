@@ -1,90 +1,127 @@
 ---
 name: agent-driver
-description: Load when resuming Track B (agent driver) implementation work,
-  or when an op needs to be added/changed.
+description: Load when resuming Track B (agent driver) implementation, or
+  when adding/changing a primitive registration, op, or id scheme.
 ---
+# Agent driver
 
-> **Superseded (2026-12-06):** the A–K plan in `rebuild-plan` replaces
-> the phases below. Rewrite this skill in session A2; until then, do
-> not follow the phase list.
+**The bet:** primitives are the contract. Any composed component is
+drivable with zero per-component code. Ops are verbs bound to primitive
+kinds; primitives are what the verbs address. Gated by build-time
+`__DRIVER__`; tree-shakes to zero in prod.
 
-# Agent driver — roadmap
+**Expo Exact is the reference.** Ops tracked 1:1 with their ten
+(`tree, screenshot, tap, type, state, layout, logs, clock, prefer, perf`).
+Variations are arguments, not new commands.
 
-Primitive-level registration is the bet: any composed component is
-drivable with zero per-component code. Registry is the contract.
+## v0.1 op set
+`tree, tap, type, state, layout, logs, clock, prefer`.
+Deferred to v0.2: `screenshot`, `perf`, live state subscription.
 
-Primitive names are TBD in the rebuild — the roadmap refers to "primitives"
-generically. Resolve to real names once the RN-web wrapper layer exists.
+## Primitive kinds
 
-Legend: [ ] todo  [~] in progress  [x] done  (dep) = blocked by
+| Kind          | Registers | Grants (state / verbs)                              |
+|---------------|-----------|-----------------------------------------------------|
+| `view`        | no        | — (pure layout; would flood `tree`)                 |
+| `press`       | yes       | `tap`; state pressed/hovered/disabled               |
+| `text`        | yes       | state `text`                                        |
+| `text-input`  | yes       | `type`; state value/focused/selection              |
+| `scroll-view` | yes (G3)  | `tap <scroller> wheel/drag`; state offset/scrollable |
 
-## Phase 0 — Vocabulary & decisions
-  [ ] 0.1 Record shape (fields, types, nullability)
-  [ ] 0.2 Id scheme: testID ?? `${primitive}:${path}`
-  [ ] 0.3 Registry scope: context-scoped, singleton-backed, globally discoverable
-  [ ] 0.4 Op return contracts: each op returns { ok, data?, error? }
-  [ ] 0.5 Gating: build-time __DRIVER__, null-object when off
-  ACCEPT: one-page spec appended to HANDOFF or promoted to skill stub
+Composition (Theme/Group/Slot/Layer/Hover) is invisible to the driver.
+Portaled nodes still carry a *contextual* parent.
 
-## Phase 1 — Registry core (no component dep)
-  [ ] 1.1 Registry module: add/update/remove/walk/subscribe
-  [ ] 1.2 `DriverProvider` + `useRegistry()` (context + module fallback)
-  [ ] 1.3 Global root map keyed by root id (agent entry point)
-  [ ] 1.4 `useDriverNode(record)` lifecycle hook
-  [ ] 1.5 SSR/test isolation: per-provider, no cross-talk
-  [ ] 1.6 Unit tests: add/remove/walk, nested providers, teardown
-  ACCEPT: registry usable in isolation; no primitives wired yet
+## Record shape
 
-## Phase 2 — Registration at primitives
-  (dep: v0.1 — RN-web wrapper layer + theme finalized)
-  [ ] 2.1 Pressable primitive registers (role, press state, contentRect)
-  [ ] 2.2 TextInput primitive registers (value, focus, contentRect)
-  [ ] 2.3 Text primitive registers (text content, a11y)
-  [ ] 2.4 Parent edge: primitive records parent primitive via context
-  [ ] 2.5 resolveA11y output folded into record
-  [ ] 2.6 RO → contentRect; gBCR → boundingRect
-  [ ] 2.7 Coalesce to one registry write per frame
-  [ ] 2.8 Verify tree walk over composed component = DOM order
-  ACCEPT: any composed component drivable with zero per-component code
+    type PrimitiveKind = 'press' | 'text' | 'text-input' | 'scroll-view';
 
-## Phase 3 — Ops MVP
-  (dep: routing wired — state op reads React Navigation's route directly)
-  [ ] 3.1 `tree` — registry walk, parent/child, a11y, testID
-  [ ] 3.2 `tap` — via press primitive dispatch only
-  [ ] 3.3 `type` — via text-input primitive dispatch only
-  [ ] 3.4 `state` — snapshot; contract auto, app via `useDriverState`
-  [ ] 3.5 `layout` — dual rect, coordinate space defined
-  [ ] 3.6 `logs` — is_dev ring buffer, opt-in, ring size decided
-  [ ] 3.7 `clock` — injectable; long-press first
-  [ ] 3.8 `prefer` — driver store read first by useMediaQuery + theme
-  [ ] 3.9 Op conformance tests against fixture component
-  ACCEPT: agent drives a composed form (TextField + Button) end-to-end
+    type DriverRecord<K extends PrimitiveKind = PrimitiveKind> = {
+      id: string;
+      kind: K;
+      parentId: string | null;   // CONTEXT tree, not geometry
+      testID: string | null;
+      handle: unknown;           // primitive's imperative ref
+    };
 
-## Phase 4 — Gating & prod posture
-  [ ] 4.1 `__DRIVER__` build flag wired
-  [ ] 4.2 Null-object no-ops when off; confirm tree-shake
-  [ ] 4.3 Audit: no driver import in prod bundle
-  [ ] 4.4 Dev-only default; env opt-in documented
-  ACCEPT: prod build byte-diff shows zero driver surface
+- Dispatch is a **registry-level `Map<kind, dispatchImpl>`**, not on the
+  record. Implication: every primitive MUST expose an imperative handle
+  (`press()`, `setValue()`, `scrollBy()`). This is the contract native
+  mirrors in J1.
+- `state`, `a11y` are **live getters** behind the handle (fresh reads).
+- `layout` measures per call.
+- `tree` returns static fields only (`id, kind, parentId, testID, role`);
+  no closures, no live reads.
 
-## Phase 5 — Native mirror spec
-  [ ] 5.1 Per-op mapping table (contentRect/bounds, dispatch paths)
-  [ ] 5.2 Primitive contract conformance: what native must implement
-  [ ] 5.3 Confirm no per-platform UX divergence introduced
-  ACCEPT: native author builds mirror from this skill alone
+## Identity
 
-## Phase 6 — v2 (deferred)
-  [ ] 6.1 Live state subscription
-  [ ] 6.2 `screenshot` (web + native, parity requirement)
-  [ ] 6.3 `perf`
-  [ ] 6.4 Id scheme refinements if 0.2 proves leaky
+Three tiers. The falsifier: **agent holds id → sibling unmounts → id
+must not point at a different node.**
 
-## Cross-cutting
-  [ ] C.1 Every phase: parity-audit new public surface
-  [ ] C.2 Every session: handoff-ritual Condense + Skill Triggers
-  [ ] C.3 Track B does not starve Track A batch items
+- **Tier 1 — named.** Primitive supplies `testID` / React key / explicit
+  id. Ops hold it across re-renders.
+- **Tier 2 — uid.** No key: registry mints a uid at mount, never reused.
+  Remount → new uid. Dead uid → `not-found` (never a wrong node).
+- **Tier 3 — path.** Parent edge + sibling order. **Display only. Never
+  an op handle.**
 
-## Open calls
-- Registry home: context + module fallback (proposal accepted).
-- Screenshot: stretch, v2.
-- Prod leakage: none — gated out, hard requirement.
+Identity tuple: `(parentId, testID, reactKey)`. This keeps list rows with
+`testID="item"` distinct without registering wrappers.
+
+**Collisions:** testID is unique *within parent*, not globally.
+- different parents, same testID → fine
+- same parent, same testID → dev warn; demote to tier 2; ops fail
+  `{ok:false, error:'ambiguous', candidates:[…]}`. Never first/last-wins.
+
+## Op envelope
+
+Uniform async. `{ ok: boolean; data?: T; error?: E }`.
+
+### Error codes (`ok: false`)
+
+| Code          | When                                                       |
+|---------------|------------------------------------------------------------|
+| `not-found`   | id resolves to nothing (dead uid, unknown id)              |
+| `ambiguous`   | testID collision → returns `candidates`                    |
+| `bad-arg`     | unknown/unused argument, named in `argName`                |
+| `wrong-kind`  | op applied to a kind that can't carry it                   |
+| `unsupported` | platform gap. **Firing in v0.1 = bug, not declaration.**   |
+| `blocked`     | exists, not actionable. `reason` REQUIRED: `disabled` /    |
+|               | `readonly` / `inert` / `covered` / `off-screen`            |
+| `internal`    | bug; report it                                             |
+
+Payload: `{ code, message?, candidates?, argName?, reason?, id? }`.
+
+### Expected-miss results (`ok: true`)
+
+- `clock` → `{ settled: false, reason?, lastValue? }`
+- `tap` scrolled=false → `{ scrolled: false, reason: 'off-screen' }`
+
+**Principle:** if the op is a question (clock asks "did it settle?"),
+an expected-miss is data. If the op asserts (tap says "hit this"), an
+unusable target is an error.
+
+## Registry scoping
+
+- Scope: **context-scoped, singleton-backed, globally discoverable.**
+- `DriverProvider` + `useRegistry()`. Fallback when no provider: a
+  **module-level default registry** (one instance per app load —
+  same pattern as old `listeners` / `groupContexts` consts).
+- Global root map: `Map<string, Registry>`, keyed by root id.
+  `DriverProvider` prop `rootId` optional, default `'default'`; collision
+  → dev-warn, refuse overwrite.
+- **Nested providers = isolation.** Inner shadows outer; outer `tree`
+  does not see inner primitives. No cross-talk.
+- Provider unmount → registry removed from root map; remount = new
+  registry (tier-2 uids die).
+
+## Deferred — resolve by spike
+
+**Block 5 (op semantics payload shapes)** is shelved. Do not decide on
+paper. At D1/H1, once a workspace exists, spike: registry + Press +
+`tap`/`state`/`layout` against a fixture button. Whatever the spike
+forces = the spec. Update this skill after the spike, not before.
+
+Open sub-questions for that spike: exact `state` payload per kind;
+`layout` rect shape (contentRect vs boundingRect — SKILL old phase 2.6
+had both); `tree` payload beyond static fields; coalescing if `state`
+reads prove slow.
